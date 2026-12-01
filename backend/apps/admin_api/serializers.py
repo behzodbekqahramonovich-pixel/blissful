@@ -84,6 +84,7 @@ class AdminFlightPriceSerializer(serializers.ModelSerializer):
 class AdminHotelPriceSerializer(serializers.ModelSerializer):
     city_name = serializers.CharField(source='city.name_uz', read_only=True)
     city_code = serializers.CharField(source='city.iata_code', read_only=True)
+    submitted_by_name = serializers.CharField(source='submitted_by.username', read_only=True, default=None)
 
     class Meta:
         model = HotelPrice
@@ -91,6 +92,8 @@ class AdminHotelPriceSerializer(serializers.ModelSerializer):
             'id', 'city', 'city_name', 'city_code',
             'hotel_name', 'stars', 'price_per_night_usd',
             'rating', 'checkin_date', 'image_url',
+            'address', 'phone', 'latitude', 'longitude', 'verified_at',
+            'status', 'is_owner', 'submitted_by_name',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['created_at', 'updated_at']

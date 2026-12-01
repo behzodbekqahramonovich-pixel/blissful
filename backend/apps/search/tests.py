@@ -3,7 +3,7 @@ import datetime
 from django.test import TestCase
 
 from apps.destinations.models import Country, City, TransportLeg
-from apps.pricing.models import FlightPrice
+from apps.pricing.models import FlightPrice, HotelPrice
 from apps.search.models import TravelSearch
 from services.route_optimizer import RouteOptimizer
 
@@ -45,11 +45,11 @@ class MultimodalTests(TestCase):
             FlightPrice.objects.create(origin=o, destination=d, price_usd=usd, airline='TK',
                                        flight_duration_minutes=mins, departure_date='2030-05-10')
 
-    def variants(self, nights=7):
+    def variants(self, nights=7, stars=3):
         s = TravelSearch.objects.create(origin=self.feg, destination=self.goreme,
                                         departure_date=datetime.date(2030, 5, 10),
                                         return_date=datetime.date(2030, 5, 10) + datetime.timedelta(days=nights),
-                                        travelers=1, hotel_stars=3, include_transit=False)
+                                        travelers=1, hotel_stars=stars, include_transit=False)
         return {v['route_type']: v for v in RouteOptimizer(s).find_optimal_route('balanced')}
 
     def modes(self, v):
@@ -76,6 +76,21 @@ class MultimodalTests(TestCase):
             # Tunda yo'lda o'tgan kun (IST→Goreme avtobus) mehmonxonasiz: 7 tundan kam bo'lishi mumkin
             nights = [h['nights'] for h in v['details']['hotels']]
             self.assertTrue(all(n >= 1 for n in nights) and 6 <= sum(nights) <= 7, nights)
+
+    def test_offline_hostel_lowers_cost_and_carries_contacts(self):
+        HotelPrice.objects.create(city=self.goreme, hotel_name='Ali mehmon uyi', stars=1, price_per_night_usd=7,
+                                  address="Bog' ko'chasi 5", phone='+90 555 000 00 00')
+        # Tasdiqlanmagan taklif arzonroq bo'lsa ham hisobga kirmaydi
+        HotelPrice.objects.create(city=self.goreme, hotel_name='Tekshirilmagan', stars=1, price_per_night_usd=1,
+                                  status='pending')
+        stay = lambda stars: next(h for h in self.variants(stars=stars)['optimal_cheap']['details']['hotels']
+                                  if h['city'] == 'Goreme')
+        hostel = stay(1)
+        self.assertEqual((hostel['hotel_name'], hostel['phone'], hostel['price_per_night']),
+                         ('Ali mehmon uyi', '+90 555 000 00 00', 7))
+        # 3 yulduz so'ralganda hostel tanlanmaydi - taxminiy narx, aloqa ma'lumotisiz
+        self.assertNotIn('hotel_name', stay(3))
+        self.assertGreater(stay(3)['price_per_night'], 7)
 
     def test_direct_allows_only_one_flight_each_way(self):
         v = self.variants()['direct']

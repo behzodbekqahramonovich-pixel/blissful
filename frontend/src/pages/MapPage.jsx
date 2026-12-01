@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, CircleMarker, Polyline, Tooltip, ZoomControl, 
 import { useQuery } from '@tanstack/react-query'
 import { format, addDays } from 'date-fns'
 import clsx from 'clsx'
-import { searchApi } from '../services/api'
+import { searchApi, pricesApi, stayPlace } from '../services/api'
 import { fetchPlaces, fetchRoute, searchAddress } from '../services/geo'
 import { TILES } from '../services/tiles'
 import CityGuide from '../components/CityGuide'
@@ -115,6 +115,13 @@ function MapPage() {
     staleTime: Infinity,
   })
 
+  // Bazadagi turar joylar (qo'lda kiritilgan hostel va mehmon uylari ham), arzonidan boshlab
+  const stays = useQuery({
+    queryKey: ['stays', nearCity?.id],
+    queryFn: () => pricesApi.searchHotels({ city_id: nearCity.id }),
+    enabled: !!nearCity,
+  })
+
   const target = place && [place.lat, place.lon]
   const fromMe = !!(me && target && map.distance(me, target) < NEAR_ME_M)
   const start = fromMe ? me : nearCity && position(nearCity)
@@ -218,6 +225,13 @@ function MapPage() {
             <Tooltip>{p.title}</Tooltip>
           </CircleMarker>
         ))}
+        {nearCity && stays.data?.map(stayPlace).filter(Boolean).map((s) => (
+          <CircleMarker key={s.id} center={[s.lat, s.lon]} radius={7}
+            pathOptions={{ color: '#fff', weight: 2, fillColor: '#059669', fillOpacity: 1 }}
+            eventHandlers={{ click: () => setPlace(s) }}>
+            <Tooltip>{s.title} · {s.description}</Tooltip>
+          </CircleMarker>
+        ))}
         {place && (
           <CircleMarker center={[place.lat, place.lon]} radius={11}
             pathOptions={{ color: '#fff', weight: 3, fillColor: '#db2777', fillOpacity: 1 }}>
@@ -260,7 +274,7 @@ function MapPage() {
         ))}
 
         {nearCity ? (
-          <CityGuide city={nearCity} places={places} place={place} onSelect={setPlace} route={route}
+          <CityGuide city={nearCity} places={places} stays={stays} place={place} onSelect={setPlace} route={route}
             profile={profile} onProfile={setProfile} fromMe={fromMe} geoDenied={geoDenied} onLocate={locate}
             navUrl={navUrl} onBack={() => map.setZoom(6)} />
         ) : (<>

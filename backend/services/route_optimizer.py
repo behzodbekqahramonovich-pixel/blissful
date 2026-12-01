@@ -94,6 +94,7 @@ class RouteOptimizer:
 
         # Keshlar
         self._hotel_cache = {}
+        self._hotel_found = {}  # bazadan tanlangan haqiqiy turar joy (taxminiy narxda bo'lmaydi)
         self._live_prices_cache = {}
 
         self._build_graph()
@@ -620,7 +621,7 @@ class RouteOptimizer:
         return city.name_uz, city.country.name_uz
 
     def _hotel_entry(self, key: str, nights: int, total: float) -> Dict:
-        return {
+        entry = {
             'city': self._label(key)[0],
             'city_name': self._get_city_name(key),
             'nights': nights,
@@ -628,6 +629,15 @@ class RouteOptimizer:
             'total_price': total,
             'stars': self.hotel_stars,
         }
+        hotel = self._hotel_found.get((key, self.hotel_stars))
+        if hotel:  # narx shu joyniki - sayohatchi qayerga borishini bilsin
+            entry.update(
+                hotel_name=hotel.hotel_name, stars=hotel.stars, address=hotel.address, phone=hotel.phone,
+                verified_at=hotel.verified_at.isoformat() if hotel.verified_at else None,
+                latitude=float(hotel.latitude) if hotel.latitude is not None else None,
+                longitude=float(hotel.longitude) if hotel.longitude is not None else None,
+            )
+        return entry
 
     def _assemble(self, route_type: str, out: State, dest_nights: int, back: State) -> Dict:
         """Dijkstra natijasini variant formatiga o'tkazish (frontend kutgan details.segments)"""
@@ -861,13 +871,15 @@ class RouteOptimizer:
         # 2. Lokal bazadan qidirish (kalit aeroportsiz shahar uchun id - shahar obyekti bo'yicha)
         hotel = HotelPrice.objects.filter(
             city=self.cities.get(city_code),
-            stars__gte=self.hotel_stars
+            stars__gte=self.hotel_stars,
+            status='approved',
         ).order_by('price_per_night_usd').first()
 
         if hotel:
             if not hasattr(self, '_hotel_cache'):
                 self._hotel_cache = {}
             self._hotel_cache[cache_key] = hotel.price_per_night_usd
+            self._hotel_found[cache_key] = hotel
             return hotel.price_per_night_usd * nights
 
         # 3. Taxminiy narxlar (hostel va mehmonxona turlari bo'yicha)

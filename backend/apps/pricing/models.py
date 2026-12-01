@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from apps.destinations.models import City
 
@@ -42,11 +43,17 @@ class FlightPrice(models.Model):
 class HotelPrice(models.Model):
     """Mehmonxona narxi modeli"""
     STAR_CHOICES = [
-        (1, '1 yulduz'),
+        (1, 'Hostel / mehmon uyi'),
         (2, '2 yulduz'),
         (3, '3 yulduz'),
         (4, '4 yulduz'),
         (5, '5 yulduz'),
+    ]
+
+    STATUS_CHOICES = [
+        ('approved', 'Tasdiqlangan'),
+        ('pending', 'Tekshiruvda'),
+        ('rejected', 'Rad etilgan'),
     ]
 
     city = models.ForeignKey(
@@ -68,8 +75,22 @@ class HotelPrice(models.Model):
         default=8.0,
         verbose_name="Reyting"
     )
-    checkin_date = models.DateField(verbose_name="Kirish sanasi")
+    # Bo'sh = aniq sanaga bog'lanmagan odatdagi narx (internetda yo'q, qo'lda kiritilgan joylar)
+    checkin_date = models.DateField(null=True, blank=True, verbose_name="Kirish sanasi")
     image_url = models.URLField(blank=True, null=True, verbose_name="Rasm URL")
+    address = models.CharField(max_length=300, blank=True, verbose_name="Manzil")
+    # Saytda hammaga ko'rinadi - egasining roziligi bilan kiritiladi
+    phone = models.CharField(max_length=50, blank=True, verbose_name="Telefon / Telegram")
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Kenglik")
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Uzunlik")
+    verified_at = models.DateField(null=True, blank=True, verbose_name="Narx tekshirilgan sana")
+    # Foydalanuvchi (joy egasi yoki sayohatchi) taklifi 'pending' bo'lib tushadi; saytda va
+    # marshrut hisobida faqat 'approved' ishlatiladi
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='approved', db_index=True,
+                              verbose_name="Holat")
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name='stays', verbose_name="Kim kiritgan")
+    is_owner = models.BooleanField(default=False, verbose_name="Kirituvchi joy egasi")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

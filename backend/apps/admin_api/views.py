@@ -120,7 +120,7 @@ class AdminHotelPriceViewSet(viewsets.ModelViewSet):
     CRUD operations for Hotel Prices.
     Only accessible to admin users.
     """
-    queryset = HotelPrice.objects.select_related('city').all()
+    queryset = HotelPrice.objects.select_related('city', 'submitted_by').all()
     serializer_class = AdminHotelPriceSerializer
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAdminUser]
@@ -141,6 +141,8 @@ class AdminHotelPriceViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(stars=stars)
         if checkin_date:
             queryset = queryset.filter(checkin_date=checkin_date)
+        if self.request.query_params.get('status'):
+            queryset = queryset.filter(status=self.request.query_params['status'])
 
         return queryset
 

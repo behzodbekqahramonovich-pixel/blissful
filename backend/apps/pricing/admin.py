@@ -11,6 +11,6 @@ class FlightPriceAdmin(admin.ModelAdmin):
 
 @admin.register(HotelPrice)
 class HotelPriceAdmin(admin.ModelAdmin):
-    list_display = ['hotel_name', 'city', 'stars', 'price_per_night_usd', 'rating']
-    list_filter = ['stars', 'city']
+    list_display = ['hotel_name', 'city', 'stars', 'price_per_night_usd', 'rating', 'verified_at']
+    list_filter = ['status', 'stars', 'city']
     search_fields = ['hotel_name', 'city__name_uz']

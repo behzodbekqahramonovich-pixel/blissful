@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { hotelsAdminApi, citiesAdminApi } from '../../../services/adminApi'
 
+const INPUT = 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+
 function HotelForm({ item, onClose, onSuccess }) {
   const [formData, setFormData] = useState({
     city: '',
@@ -11,12 +13,17 @@ function HotelForm({ item, onClose, onSuccess }) {
     rating: '8.0',
     checkin_date: '',
     image_url: '',
+    address: '',
+    phone: '',
+    latitude: '',
+    longitude: '',
+    verified_at: '',
   })
 
   // Fetch cities for dropdown
   const { data: citiesData } = useQuery({
     queryKey: ['adminCitiesAll'],
-    queryFn: () => citiesAdminApi.getAll({ page_size: 100 }),
+    queryFn: () => citiesAdminApi.getAll({ page_size: 500 }),
   })
 
   useEffect(() => {
@@ -29,6 +36,11 @@ function HotelForm({ item, onClose, onSuccess }) {
         rating: item.rating || '8.0',
         checkin_date: item.checkin_date || '',
         image_url: item.image_url || '',
+        address: item.address || '',
+        phone: item.phone || '',
+        latitude: item.latitude || '',
+        longitude: item.longitude || '',
+        verified_at: item.verified_at || '',
       })
     }
   }, [item])
@@ -51,6 +63,11 @@ function HotelForm({ item, onClose, onSuccess }) {
       price_per_night_usd: parseFloat(formData.price_per_night_usd),
       rating: parseFloat(formData.rating),
       image_url: formData.image_url || null,
+      // Bo'sh sana va koordinata - null (backend bo'sh satrni qabul qilmaydi)
+      checkin_date: formData.checkin_date || null,
+      verified_at: formData.verified_at || null,
+      latitude: formData.latitude || null,
+      longitude: formData.longitude || null,
     })
   }
 
@@ -86,7 +103,7 @@ function HotelForm({ item, onClose, onSuccess }) {
               <option value="">Tanlang...</option>
               {cities.map((city) => (
                 <option key={city.id} value={city.id}>
-                  {city.name_uz} ({city.iata_code})
+                  {city.name_uz} {city.iata_code ? `(${city.iata_code})` : '· aeroportsiz'}
                 </option>
               ))}
             </select>
@@ -119,7 +136,7 @@ function HotelForm({ item, onClose, onSuccess }) {
                 onChange={handleChange}
                 required
               >
-                <option value="1">1 yulduz</option>
+                <option value="1">Hostel / mehmon uyi</option>
                 <option value="2">2 yulduz</option>
                 <option value="3">3 yulduz</option>
                 <option value="4">4 yulduz</option>
@@ -162,7 +179,7 @@ function HotelForm({ item, onClose, onSuccess }) {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Kirish sanasi *
+                Kirish sanasi
               </label>
               <input
                 type="date"
@@ -170,10 +187,46 @@ function HotelForm({ item, onClose, onSuccess }) {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 value={formData.checkin_date}
                 onChange={handleChange}
-                required
               />
+              <p className="text-xs text-gray-500 mt-1">Bo'sh = odatdagi narx</p>
             </div>
           </div>
+
+          <div>
+            <label htmlFor="stay-address" className="block text-sm font-medium text-gray-700 mb-1">Manzil</label>
+            <input id="stay-address" type="text" name="address" className={INPUT} value={formData.address}
+              onChange={handleChange} placeholder="Registon ko'chasi 12" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="stay-phone" className="block text-sm font-medium text-gray-700 mb-1">Telefon / Telegram</label>
+              <input id="stay-phone" type="text" name="phone" className={INPUT} value={formData.phone}
+                onChange={handleChange} placeholder="+998 90 123 45 67" />
+              <p className="text-xs text-gray-500 mt-1">Saytda hammaga ko'rinadi — egasidan ruxsat oling</p>
+            </div>
+            <div>
+              <label htmlFor="stay-verified" className="block text-sm font-medium text-gray-700 mb-1">Narx tekshirilgan sana</label>
+              <input id="stay-verified" type="date" name="verified_at" className={INPUT} value={formData.verified_at}
+                onChange={handleChange} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="stay-lat" className="block text-sm font-medium text-gray-700 mb-1">Kenglik</label>
+              <input id="stay-lat" type="number" name="latitude" step="0.000001" min="-90" max="90" className={INPUT}
+                value={formData.latitude} onChange={handleChange} placeholder="39.654700" />
+            </div>
+            <div>
+              <label htmlFor="stay-lon" className="block text-sm font-medium text-gray-700 mb-1">Uzunlik</label>
+              <input id="stay-lon" type="number" name="longitude" step="0.000001" min="-180" max="180" className={INPUT}
+                value={formData.longitude} onChange={handleChange} placeholder="66.975800" />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500">
+            Koordinata: Yandex yoki Google xaritada joyni o'ng tugma bilan bosing. Kiritilsa, joy Xarita bo'limida ko'rinadi.
+          </p>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

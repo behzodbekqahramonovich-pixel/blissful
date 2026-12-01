@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { searchApi } from '../services/api'
 import SearchForm from '../components/SearchForm'
+import TopContributors from '../components/TopContributors'
 
 function HomePage() {
   // Mashhur yo'nalishlar
@@ -66,6 +67,8 @@ function HomePage() {
           </div>
         </div>
       </section>
+
+      <TopContributors />
 
       {/* Afzalliklar */}
       <section className="py-16 relative overflow-hidden">

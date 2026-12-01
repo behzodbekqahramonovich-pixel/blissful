@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { priceNote } from '../services/api'
 
 function HotelCard({ hotel }) {
   const {
@@ -15,7 +16,12 @@ function HotelCard({ hotel }) {
     alternatives,
     check_in,
     check_out,
+    address,
+    phone,
+    verified_at,
   } = hotel
+  // Bazadan tanlangan haqiqiy joy (qo'lda kiritilgan): onlayn bron yo'q, sayohatchi o'zi bog'lanadi
+  const offline = !!(address || phone)
 
   const [showAlternatives, setShowAlternatives] = useState(false)
   const [selectedHotel, setSelectedHotel] = useState(null)
@@ -698,6 +704,14 @@ function HotelCard({ hotel }) {
           </div>
         </div>
 
+        {offline && (
+          <div className="mb-4 p-3 rounded-lg bg-emerald-50 text-sm text-gray-700 space-y-1">
+            {address && <div>📍 {address}</div>}
+            {phone && <div>📞 {phone}</div>}
+            <div className="text-xs text-gray-500">Onlayn bron yo'q — joy bilan o'zingiz bog'lanasiz. {priceNote(verified_at)}.</div>
+          </div>
+        )}
+
         {/* Narx ma'lumotlari - Min-Max */}
         <div className="bg-gradient-to-r from-gray-50 to-primary-50 rounded-lg p-4 mb-4">
           {priceRange.hasRange ? (
@@ -780,15 +794,17 @@ function HotelCard({ hotel }) {
           </div>
         </div>
 
-        {/* Booking tugmasi */}
-        <a
-          href={getBookingLink()}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full bg-primary-600 hover:bg-primary-700 text-white text-center py-3 rounded-lg font-medium transition-colors mb-4"
-        >
-          <span className="icon-3d-sm">🔍</span> Booking.com da ko'rish
-        </a>
+        {/* Booking tugmasi (internetda yo'q joy uchun ko'rsatilmaydi) */}
+        {!offline && (
+          <a
+            href={getBookingLink()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full bg-primary-600 hover:bg-primary-700 text-white text-center py-3 rounded-lg font-medium transition-colors mb-4"
+          >
+            <span className="icon-3d-sm">🔍</span> Booking.com da ko'rish
+          </a>
+        )}
 
         {/* Alternativ variantlar */}
         <div className="border-t pt-4">

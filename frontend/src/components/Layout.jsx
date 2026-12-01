@@ -27,6 +27,7 @@ function Layout({ children }) {
     { path: '/', label: 'Bosh sahifa', icon: '🏠' },
     { path: '/map', label: 'Xarita', icon: '🗺️' },
     { path: '/my-trips', label: 'Sayohatlarim', icon: '🧳' },
+    { path: '/my-stays', label: "Turar joy qo'shish", icon: '🛏' },
     // Agentlik uchun dashboard
     ...(user?.role === 'agency' ? [{ path: '/agency', label: 'Dashboard', icon: '🏢' }] : []),
   ]

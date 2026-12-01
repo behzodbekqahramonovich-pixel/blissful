@@ -139,6 +139,12 @@ export const hotelsAdminApi = {
     return response.data
   },
 
+  // Foydalanuvchi taklifini tasdiqlash yoki rad etish
+  setStatus: async (id, status) => {
+    const response = await adminApi.patch(`/admin/hotels/${id}/`, { status })
+    return response.data
+  },
+
   delete: async (id) => {
     await adminApi.delete(`/admin/hotels/${id}/`)
   },

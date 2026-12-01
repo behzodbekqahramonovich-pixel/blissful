@@ -1,11 +1,13 @@
 import clsx from 'clsx'
+import { Link } from 'react-router-dom'
+import { priceNote, stayPlace } from '../services/api'
 
 const PROFILES = [['foot', '🚶 Piyoda'], ['car', '🚕 Mashinada']]
 
 const distance = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
 
 // Shahar ichi paneli: joylar ro'yxati, tanlangan joygacha yo'l va navigator havolasi
-function CityGuide({ city, places, place, onSelect, route, profile, onProfile, fromMe, geoDenied, onLocate, navUrl, onBack }) {
+function CityGuide({ city, places, stays, place, onSelect, route, profile, onProfile, fromMe, geoDenied, onLocate, navUrl, onBack }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
@@ -54,6 +56,42 @@ function CityGuide({ city, places, place, onSelect, route, profile, onProfile, f
           </div>
         </div>
       )}
+
+      {stays.data?.length > 0 && (
+        <section aria-label="Turar joylar" className="space-y-1">
+          <h2 className="text-sm font-semibold text-gray-900">🛏 Turar joylar (arzonidan)</h2>
+          {stays.data.map((h) => (
+            <div key={h.id} className="p-2 rounded-xl bg-emerald-50 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="font-medium text-gray-900">{h.hotel_name}</span>
+                <span className="font-semibold text-emerald-700 flex-shrink-0">
+                  ${Number(h.price_per_night_usd).toFixed(0)}/kecha
+                </span>
+              </div>
+              {(h.agency_name || h.is_owner) && (
+                <div className="text-xs font-medium text-emerald-800">
+                  {h.agency_name ? `🏢 Agentlik tavsiyasi: ${h.agency_name}` : "✓ Egasi qo'shgan"}
+                </div>
+              )}
+              {(h.address || h.phone) && (
+                <div className="text-xs text-gray-600">{[h.address, h.phone].filter(Boolean).join(' · ')}</div>
+              )}
+              <div className="flex justify-between gap-2 text-xs text-gray-500">
+                <span>{priceNote(h.verified_at)}</span>
+                {stayPlace(h) && (
+                  <button type="button" onClick={() => onSelect(stayPlace(h))} className="text-primary-600 hover:underline">
+                    Yo'l ko'rsatish
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <Link to="/my-stays" className="block text-sm text-primary-600 hover:underline">
+        + Bu shaharda arzon turar joy bilasizmi? Qo'shing
+      </Link>
 
       {places.isLoading && <p className="text-sm text-gray-500">Joylar yuklanmoqda...</p>}
       {places.isError && <p className="text-sm text-red-600" role="alert">Joylar ro'yxatini yuklab bo'lmadi.</p>}

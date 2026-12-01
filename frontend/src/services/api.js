@@ -120,6 +120,29 @@ export const pricesApi = {
   },
 }
 
+// Foydalanuvchining o'zi taklif qilgan turar joylar (admin tasdig'idan keyin saytda chiqadi)
+export const staysApi = {
+  mine: async () => (await api.get('/prices/my-stays/')).data,
+  create: async (data) => (await api.post('/prices/my-stays/', data)).data,
+  update: async (id, data) => (await api.put(`/prices/my-stays/${id}/`, data)).data,
+  remove: async (id) => (await api.delete(`/prices/my-stays/${id}/`)).data,
+  // Mening balim va eng ko'p hissa qo'shganlar
+  contributors: async () => (await api.get('/prices/my-stays/contributors/')).data,
+}
+
+// 6 oydan eski yoki umuman tekshirilmagan narx - taxminiy
+export const priceNote = (verifiedAt) =>
+  verifiedAt && Date.now() - new Date(verifiedAt) < 183 * 864e5 ? `Narx tekshirilgan: ${verifiedAt}` : 'Narx taxminiy'
+
+// Turar joy -> xaritadagi joy (CityGuide kutgan shakl); koordinatasiz bo'lsa null
+export const stayPlace = (h) => h.latitude && {
+  id: `stay-${h.id}`,
+  title: `🛏 ${h.hotel_name}`,
+  description: [`$${Number(h.price_per_night_usd).toFixed(0)}/kecha`, h.address, h.phone].filter(Boolean).join(' · '),
+  lat: Number(h.latitude),
+  lon: Number(h.longitude),
+}
+
 // News API
 export const newsApi = {
   // Sayohat yangiliklari
